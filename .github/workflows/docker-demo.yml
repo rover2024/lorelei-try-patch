@@ -1,0 +1,43 @@
+name: Docker Demo
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  docker-build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -f docker/Dockerfile -t lorelei-demo .
+
+      - name: Run demo commands in container
+        run: |
+          docker run --rm lorelei-demo bash -lc '
+            set -euxo pipefail
+
+            echo "== whoami =="
+            whoami
+
+            echo "== env =="
+            echo "REPOS_DIR=$REPOS_DIR"
+            echo "INSTALL_DIR=$INSTALL_DIR"
+
+            echo "== Test minizip =="
+            tar -cvf archive.tar /usr/bin
+
+            echo "== Run native =="
+            time minizip -8 -o archive.tar.zip archive.tar
+
+            echo "== Run full-emulation =="
+            time "$INSTALL_DIR/qemu/bin/qemu-x86_64" /usr/bin/minizip -8 -o archive.tar.zip archive.tar
+
+            echo "== Run lorelei =="
+            time docker/scripts/qemu-lorelei.sh /usr/bin/minizip -8 -o archive.tar.zip archive.tar
+          '
+

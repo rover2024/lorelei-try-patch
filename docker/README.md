@@ -1,14 +1,47 @@
-﻿# Ubuntu 22.04 Demo Container
+# Ubuntu 22.04 Demo Container
 
-## Quick Start
+## Quick Start (Prebuilt Image)
 
-Create a container:
+Build image from repo root:
+```bash
+docker build -f docker/Dockerfile -t lorelei-demo .
+```
+
+Run container:
+```bash
+docker run --rm -it --name lorelei-try-patch lorelei-demo
+```
+
+Now you are already in the container as `user`, and these are pre-configured:
+- `REPOS_DIR=/home/user/repos`
+- `INSTALL_DIR=/home/user/install`
+- build artifacts under `$INSTALL_DIR`
+
+You can directly run:
+```bash
+# Test minizip
+tar -cvf archive.tar /usr/bin
+
+# Run native
+time minizip -8 -o archive.tar.zip archive.tar
+
+# Run full-emulation
+time $INSTALL_DIR/qemu/bin/qemu-x86_64 \
+    /usr/bin/minizip -8 -o archive.tar.zip archive.tar
+
+# Run lorelei
+time docker/scripts/qemu-lorelei.sh \
+    /usr/bin/minizip -8 -o archive.tar.zip archive.tar
+```
+
+## Legacy Interactive Flow
+
+If you still want the old workflow (enter a plain Ubuntu image first):
 ```bash
 ./run-ubuntu.sh
 ```
 
-In the container:
-
+Then in the container:
 ```bash
 # Setup the container
 ./scripts/bootstrap-ubuntu.sh
@@ -31,20 +64,6 @@ docker/scripts/build-qemu.sh
 docker/scripts/build-sdl2.sh
 docker/scripts/build-vulkan-headers.sh
 docker/scripts/build-lorelei.sh
-
-# Test minizip
-tar -cvf archive.tar /usr/bin
-
-# Run native
-time minizip -8 -o archive.tar.zip archive.tar
-
-# Run full-emulation
-time $INSTALL_DIR/qemu/bin/qemu-x86_64 \
-    /usr/bin/minizip -8 -o archive.tar.zip archive.tar
-
-# Run lorelei
-time docker/scripts/qemu-lorelei.sh \
-    /usr/bin/minizip -8 -o archive.tar.zip archive.tar
 ```
 
 Sample output:
